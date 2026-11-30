@@ -124,11 +124,11 @@ btncolor=
 link=
 ====
 ####
-title=
-icon=
-btntext=
-btncolor=
-link=
+title=Merch and others
+icon=ui/teepublic.png
+btntext=Merch  >
+btncolor=#222222
+link=https://www.teepublic.com/lic/vL54e9MABmA
 ====
 
 [template]
