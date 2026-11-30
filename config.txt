@@ -1,0 +1,151 @@
+[site]
+url=https://nakohikari.vercel.app
+home=https://nakohikari.vercel.app
+default=nako
+
+[nako]
+pfp=ui/nako-pfp.png
+title=Nako Hikari
+desc=Editing anime girls and other stuff to real world
+foot=Become more halu.
+youtube=https://youtube.com/@nako.hikarin?si=S-NJ5VsPiVEpk1JY
+tiktok=https://www.tiktok.com/@nako_h?_r=1&_t=ZS-9A8gIFx2a17
+color1=#f472b6
+color2=#fb7185
+color3=#c4b5fd
+speed=30
+orb1=20vw,-24vmax
+orb2=60vw,50vh
+orb3=-15vmax,45vh
+link====
+title=Fund more anime edits
+icon=ui/kofi.png
+btntext=Donate  >
+btncolor=#4d8be0
+link=https://ko-fi.com/arialicee
+====
+title=Updates on new edits
+icon=ui/wa.png
+btntext=Join channel  >
+btncolor=#21a358
+link=https://whatsapp.com/channel/0029VbEC21OKrWR3TYTSYi46
+====
+
+[arialicee]
+pfp=ui/arialicee-pfp.png
+title=Arialicee
+desc=Bringing Terraria to reality
+foot=See your lovely Mommy of Light step to real world.
+youtube=https://youtube.com/@nako.hikari?si=EjYPxkGOCUDbXw6H
+tiktok=https://www.tiktok.com/@arialicee
+color1=#8F4DA5
+color2=#BE00AB
+color3=#50234C
+speed=34
+orb1=55vw,-22vmax
+orb2=-20vmax,20vh
+orb3=50vw,62vh
+link====
+title=Keep the Terraria projects going
+icon=ui/kofi.png
+btntext=Donate  >
+btncolor=#4d8be0
+link=https://ko-fi.com/arialicee
+====
+title=Updates on new Terraria work
+icon=ui/wa.png
+btntext=Join channel  >
+btncolor=#21a358
+link=https://whatsapp.com/channel/0029VbDdItV7j6g8OUh1VF1f
+====
+
+[nacryst]
+pfp=ui/nacryst-pfp.png
+title=NaCryst
+desc=Creating cool stuff in Minecraft
+foot=Watch some cool Command Block stuff.
+youtube=https://youtube.com/@nacryst?si=vx6b26L326_HtzLP
+tiktok=https://www.tiktok.com/@nako_hikari_mc
+color1=#6A4FC7
+color2=#76B297
+color3=#C77E4F
+speed=28
+orb1=-18vmax,-20vmax
+orb2=58vw,14vh
+orb3=-6vw,62vh
+link====
+title=Fund the next Minecraft project
+icon=ui/kofi.png
+btntext=Donate  >
+btncolor=#4d8be0
+link=https://ko-fi.com/arialicee
+====
+title=Updates on new Minecraft work
+icon=ui/wa.png
+btntext=Join channel  >
+btncolor=#21a358
+link=https://whatsapp.com/channel/0029Vb95VplC6ZvdLhrJeO1x
+====
+
+[nalice]
+pfp=ui/nalice-pfp.png
+title=Nalicewww
+desc=Unleashing true horror
+foot=Found footage should be brought back.
+youtube=https://youtube.com
+tiktok=https://www.tiktok.com/@nalicewww
+color1=#e11d48
+color2=#9f1239
+color3=#7f1d1d
+speed=40
+orb1=-10vmax,50vh
+orb2=55vw,-15vmax
+orb3=35vw,70vh
+link====
+title=Help bring more horror to life
+icon=ui/kofi.png
+btntext=Donate  >
+btncolor=#4d8be0
+link=https://ko-fi.com/
+====
+title=Updates on new horror
+icon=ui/wa.png
+btntext=Join channel  >
+btncolor=#21a358
+link=https://whatsapp.com/channel/0029Vb8Wkc6HLHQgShdCoJ1P
+====
+
+[all]
+link====
+title=
+icon=
+btntext=
+btncolor=
+link=
+====
+####
+title=
+icon=
+btntext=
+btncolor=
+link=
+====
+
+[template]
+pfp=ui/name-pfp.png
+title=
+desc=
+foot=
+youtube=
+tiktok=
+color1=#f472b6
+color2=#fb7185
+color3=#c4b5fd
+speed=30
+link====
+title=
+icon=ui/kofi.png
+btntext=Donate  >
+btncolor=#4d8be0
+link=
+====
