@@ -534,7 +534,11 @@ function startReveal() {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const text = await res.text();
         if (/^\s*<(!doctype|html)/i.test(text)) throw new Error('config.txt not found');
-        render(parseConfig(text));
+        const cfg = parseConfig(text);
+        render(cfg);
+        // arrived via 404.html redirect (/?p=name): put the clean /name URL back
+        const q = (new URLSearchParams(location.search).get('p') || '').toLowerCase();
+        if (q && cfg.profiles[q] && location.pathname === '/') history.replaceState(null, '', '/' + q);
     } catch (err) {
         console.error('config.txt error:', err);
         showError("Couldn't load config.txt. Check that it's in the site root.");
