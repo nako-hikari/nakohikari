@@ -27,8 +27,7 @@
     --pg-shadow: 0 26px 60px -28px rgba(0, 0, 0, 0.65);
     --pg-gap: #150d24;
     --pg-orb-opacity: 0.5;
-    /* defaults, overridden per page from config.txt */
-    --pg-a: #f472b6;
+        --pg-a: #f472b6;
     --pg-b: #fb7185;
     --pg-c: #c4b5fd;
     --pg-speed: 30s;
@@ -51,7 +50,6 @@
 body { background: transparent; color: var(--pg-text); }
 .wrapper, .wrapper *, .wrapper *::before, .wrapper *::after { box-sizing: border-box; }
 
-/* hide until config.txt is loaded so colors don't flash */
 .aurora, .wrapper { transition: opacity 0.35s ease; }
 html:not(.ready) .aurora, html:not(.ready) .wrapper { opacity: 0; }
 
@@ -232,6 +230,30 @@ a.link-card:hover .cta::after { transform: translateX(3px) rotate(45deg); }
     .reveal { opacity: 1; transform: none; transition: none; }
     a.link-card, a.back { transition: none; }
 }
+
+[hidden] { display: none !important; }
+.stack { gap: 14px; }
+.topbar-end { display: flex; align-items: center; gap: 10px; }
+.share { height: 42px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--pg-line); background: var(--pg-card); color: var(--pg-text); font-weight: 600; cursor: pointer; backdrop-filter: blur(16px); }
+.profile.center { flex-direction: column; text-align: center; gap: 16px; }
+.profile.center .tagline { margin-inline: auto; }
+.pfp.square, .pfp.square::before, .pfp.square .face { border-radius: 28%; }
+a.link-card { border-radius: 28px; padding: 14px; gap: 16px; }
+a.link-card .link-card-icon { width: 72px; height: 72px; border-radius: 20px; }
+a.link-card .link-card-body { gap: 10px; }
+a.link-card .link-card-desc { padding: 0 2px; font-size: 1rem; font-weight: 600; color: var(--pg-text); }
+.cta { height: 42px; font-size: 0.95rem; border-radius: 14px; }
+.stack.pill a.link-card { border-radius: 999px; }
+.stack.pill a.link-card .link-card-icon, .stack.pill .cta { border-radius: 999px; }
+.stack.square a.link-card, .stack.square .banner { border-radius: 10px; }
+.stack.square a.link-card .link-card-icon, .stack.square .cta { border-radius: 6px; }
+.banner { display: block; overflow: hidden; border-radius: 28px; border: 1px solid var(--pg-line); box-shadow: var(--pg-shadow); transition: transform 0.28s ease, border-color 0.25s ease; }
+.banner img { display: block; width: 100%; height: auto; }
+a.banner:hover { transform: translateY(-3px); border-color: var(--pg-line-hover); }
+a.banner:focus-visible { outline: 2px solid var(--pg-a); outline-offset: 4px; }
+.section-title { margin: 14px 0 0; text-align: center; font-size: 1.05rem; color: var(--pg-muted); }
+.social-text { font-weight: 600; text-transform: capitalize; }
+@media (max-width: 380px) { a.link-card .link-card-icon { width: 58px; height: 58px; } }
 </style>
 <noscript><style>.reveal { opacity: 1; transform: none; } html:not(.ready) .aurora, html:not(.ready) .wrapper { opacity: 1; }</style></noscript>
 </head>
@@ -246,9 +268,12 @@ a.link-card:hover .cta::after { transform: translateX(3px) rotate(45deg); }
             <img class="icon" src="https://raw.githubusercontent.com/nako-hikari/assets/main/ui/back_arrow.png" alt="">
             <span>Back</span>
         </a>
+        <div class="topbar-end">
+        <button class="share interactive" id="share" type="button" hidden>Share</button>
         <button class="theme-toggle interactive" onclick="toggleTheme()" aria-label="Toggle theme">
             <img id="theme-icon" src="https://raw.githubusercontent.com/nako-hikari/assets/main/ui/moon.png" alt="">
         </button>
+        </div>
     </header>
 
     <main class="stack" id="stack">
@@ -262,8 +287,7 @@ a.link-card:hover .cta::after { transform: translateX(3px) rotate(45deg); }
                 <p class="tagline" id="pf-desc"></p>
             </div>
         </section>
-        <!-- buttons are inserted here from config.txt -->
-    </main>
+            </main>
 
     <footer class="footer-editorial reveal" style="--d: 320ms">
         <p class="footer-editorial-cta" id="pf-foot"></p>
@@ -285,72 +309,15 @@ a.link-card:hover .cta::after { transform: translateX(3px) rotate(45deg); }
     </div>
 </div>
 
+<script src="/js/config.js"></script>
 <script>
-/* ==========================================================
-   config.txt loader. Nothing to edit here: change config.txt.
-   ========================================================== */
 const CONFIG_URL = '/config.txt';
 const ICON_BASE = 'https://raw.githubusercontent.com/nako-hikari/assets/main/ui/';
-// footer social icons: config key -> icon. Add a line here to support a new key.
-const SOCIALS = { youtube: ICON_BASE + 'youtube.png', tiktok: ICON_BASE + 'tiktok.png' };
-const SKIP_SECTIONS = ['site', 'all', 'template'];
+const SOCIALS = ['youtube', 'tiktok', 'instagram', 'x', 'discord', 'github'];
+const PREVIEW = new URLSearchParams(location.search).has('preview');
+const { parseConfig } = window.NakoConfig;
+const isOn = v => /^(true|on|yes|1)$/i.test(v || '');
 
-/* ---------- parser ---------- */
-function parseConfig(text) {
-    const cfg = { site: {}, all: { above: [], below: [] }, profiles: {} };
-    let target = null;      // object that receives key=value lines
-    let buttons = null;     // array that receives finished buttons
-    let inButtons = false;
-    let cur = null;
-
-    const finish = () => {
-        if (cur && cur.link && buttons) buttons.push(cur);
-        cur = null;
-    };
-
-    text.replace(/^\uFEFF/, '').split(/\r?\n/).forEach(raw => {
-        const line = raw.trim();
-        if (!line || line.startsWith('//')) return;
-
-        const sec = line.match(/^\[([^\]]+)\]$/);
-        if (sec) {
-            finish();
-            const name = sec[1].trim().toLowerCase();
-            inButtons = false;
-            if (name === 'site')          { target = cfg.site; buttons = null; }
-            else if (name === 'all')      { target = {}; buttons = cfg.all.above; }
-            else if (name === 'template') { target = {}; buttons = null; }
-            else { target = cfg.profiles[name] = { buttons: [] }; buttons = target.buttons; }
-            return;
-        }
-        if (!target) return;
-
-        // #### divider: only meaningful in [all]; buttons after it go below the page's own
-        if (/^#{3,}$/.test(line)) {
-            finish();
-            if (buttons === cfg.all.above) buttons = cfg.all.below;
-            inButtons = true; cur = {};
-            return;
-        }
-        // "link====" (start of list) or "====" (separator between buttons)
-        if (/^links?={3,}$/i.test(line) || /^={3,}$/.test(line)) {
-            finish();
-            inButtons = true; cur = {};
-            return;
-        }
-
-        const eq = line.indexOf('=');
-        if (eq < 1) return;
-        const key = line.slice(0, eq).trim().toLowerCase();
-        const val = line.slice(eq + 1).trim();
-        if (inButtons) { if (cur) cur[key] = val; }
-        else target[key] = val;
-    });
-    finish();
-    return cfg;
-}
-
-/* ---------- helpers ---------- */
 function assetUrl(p) {
     if (!p) return '';
     if (/^(https?:|data:|\/)/i.test(p)) return p;
@@ -369,8 +336,6 @@ function toHex(rgb) {
 }
 function mix(rgb, to, t) { return rgb.map((v, i) => v + (to[i] - v) * t); }
 
-// "#3a74d9"  -> gradient auto-made around that color
-// "#64a2f8,#3a74d9" -> exact two-color gradient
 function btnColors(spec, fallbackHex) {
     const parts = (spec || '').split(',').map(s => s.trim()).filter(Boolean);
     let a = parseHex(parts[0]);
@@ -384,7 +349,43 @@ function xy(v) {
     return p.length === 2 && p[0] && p[1] ? p : null;
 }
 
-/* ---------- rendering ---------- */
+function buildBanner(b, i) {
+    const wrap = document.createElement('div');
+    wrap.className = 'reveal';
+    wrap.style.setProperty('--d', (120 + i * 100) + 'ms');
+    const linked = b.link && safeLink(b.link);
+    const el = document.createElement(linked ? 'a' : 'div');
+    el.className = 'banner';
+    if (linked) {
+        el.href = b.link;
+        if (/^https?:/i.test(b.link)) { el.target = '_blank'; el.rel = 'noopener noreferrer'; }
+    }
+    const img = document.createElement('img');
+    img.src = assetUrl(b.image);
+    img.alt = b.alt || '';
+    el.appendChild(img);
+    wrap.appendChild(el);
+    return wrap;
+}
+
+function buildItem(b, i, fallbackHex) {
+    if (b.type === 'banner') return buildBanner(b, i);
+    if (b.type === 'heading') {
+        const h = document.createElement('h2');
+        h.className = 'section-title reveal';
+        h.textContent = b.title || '';
+        return h;
+    }
+    return buildButton(b, i, fallbackHex);
+}
+
+function visibleItem(b) {
+    if (isOn(b.off)) return false;
+    if (b.type === 'banner') return !!b.image;
+    if (b.type === 'heading') return !!b.title;
+    return !!safeLink(b.link);
+}
+
 function buildButton(b, i, fallbackHex) {
     const wrap = document.createElement('div');
     wrap.className = 'reveal';
@@ -413,7 +414,6 @@ function buildButton(b, i, fallbackHex) {
         d.textContent = b.title;
         body.appendChild(d);
     }
-    // the arrow is drawn by CSS, so a typed trailing ">" is dropped
     const label = (b.btntext || '').replace(/\s*>+\s*$/, '');
     if (label) {
         const c = document.createElement('span');
@@ -442,14 +442,14 @@ function pickSlug(cfg) {
     return names[0] || null;
 }
 
-function render(cfg) {
-    const slug = pickSlug(cfg);
+function render(cfg, forced) {
+    const slug = cfg.profiles[forced] ? forced : pickSlug(cfg);
     if (!slug) throw new Error('no profiles in config.txt');
     const P = cfg.profiles[slug];
     const $ = id => document.getElementById(id);
     const root = document.documentElement;
 
-    // colors / motion
+    root.removeAttribute('style');
     if (P.color1) root.style.setProperty('--pg-a', P.color1);
     if (P.color2) root.style.setProperty('--pg-b', P.color2);
     if (P.color3) root.style.setProperty('--pg-c', P.color3);
@@ -459,7 +459,6 @@ function render(cfg) {
         if (p) { root.style.setProperty('--o' + (i + 1) + 'x', p[0]); root.style.setProperty('--o' + (i + 1) + 'y', p[1]); }
     });
 
-    // text + images
     const name = P.title || slug;
     $('pf-name').textContent = name;
     $('pf-desc').textContent = P.desc || '';
@@ -468,16 +467,26 @@ function render(cfg) {
     $('pf-foot').hidden = !P.foot;
     $('pf-fine').textContent = name;
     const face = $('pf-face');
-    face.src = assetUrl(P.pfp);
+    const showPfp = !!P.pfp && !isOn(P.pfpoff);
+    face.parentElement.hidden = !showPfp;
+    if (showPfp) face.src = assetUrl(P.pfp);
     face.alt = name + ' profile picture';
+    face.parentElement.classList.toggle('square', P.pfpshape === 'square');
+    $('profile').classList.toggle('center', P.layout === 'center');
+    $('back-link').style.visibility = isOn(cfg.site.backoff) ? 'hidden' : '';
+    $('share').hidden = !isOn(P.share);
+    $('share').onclick = async () => {
+        try {
+            if (navigator.share) await navigator.share({ title: name, url: location.href });
+            else { await navigator.clipboard.writeText(location.href); alert('Link copied'); }
+        } catch (e) {}
+    };
 
-    // back button
     if (cfg.site.home) $('back-link').href = cfg.site.home;
 
-    // socials
     const soc = $('pf-socials');
     soc.innerHTML = '';
-    Object.keys(SOCIALS).forEach(k => {
+    SOCIALS.forEach(k => {
         if (!P[k] || !safeLink(P[k])) return;
         const a = document.createElement('a');
         a.className = 'social';
@@ -486,21 +495,23 @@ function render(cfg) {
         a.rel = 'noopener noreferrer';
         a.setAttribute('aria-label', name + ' on ' + k.charAt(0).toUpperCase() + k.slice(1));
         const img = document.createElement('img');
-        img.src = SOCIALS[k];
-        img.alt = k.charAt(0).toUpperCase() + k.slice(1);
+        img.alt = k;
+        img.onerror = () => { a.classList.add('social-text'); a.textContent = k; };
+        img.src = ICON_BASE + k + '.png';
         a.appendChild(img);
         soc.appendChild(a);
     });
 
-    // buttons: [all] above, page's own, [all] below
     const stack = $('stack');
-    const list = [].concat(cfg.all.above, P.buttons, cfg.all.below).filter(b => safeLink(b.link));
-    list.forEach((b, i) => stack.appendChild(buildButton(b, i, P.color1)));
+    stack.querySelectorAll(':scope > :not(#profile)').forEach(el => el.remove());
+    stack.classList.remove('pill', 'square');
+    if (P.cardstyle === 'pill' || P.cardstyle === 'square') stack.classList.add(P.cardstyle);
+    const list = [].concat(cfg.all.above, P.buttons, cfg.all.below).filter(visibleItem);
+    list.forEach((b, i) => stack.appendChild(buildItem(b, i, P.color1)));
 
-    // head / meta
     const base = (cfg.site.url || location.origin).replace(/\/+$/, '');
     const url = base + '/' + slug;
-    const pfp = assetUrl(P.pfp);
+    const pfp = assetUrl(P.pfp) || '/ui/nako-pfp.png';
     const absPfp = /^https?:/i.test(pfp) ? pfp : base + pfp;
     const desc = name + (P.desc ? ': ' + P.desc.charAt(0).toLowerCase() + P.desc.slice(1) : '') + '. Donate on Ko-fi or join the WhatsApp channel.';
     document.title = name + (P.desc ? ' | ' + P.desc : '');
@@ -528,7 +539,19 @@ function startReveal() {
     document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 }
 
+function initPreview() {
+    document.addEventListener('click', e => { if (e.target.closest('a[href]')) e.preventDefault(); }, true);
+    window.addEventListener('message', e => {
+        if (e.origin !== location.origin || !e.data || !e.data.config) return;
+        try { render(parseConfig(e.data.config), e.data.slug); } catch (err) { console.error(err); }
+        document.documentElement.classList.add('ready');
+        document.querySelectorAll('.reveal').forEach(el => { el.style.transition = 'none'; el.classList.add('visible'); });
+    });
+    parent.postMessage('preview-ready', location.origin);
+}
+
 (async function init() {
+    if (PREVIEW) return initPreview();
     try {
         const res = await fetch(CONFIG_URL, { cache: 'no-cache' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -536,7 +559,6 @@ function startReveal() {
         if (/^\s*<(!doctype|html)/i.test(text)) throw new Error('config.txt not found');
         const cfg = parseConfig(text);
         render(cfg);
-        // arrived via 404.html redirect (/?p=name): put the clean /name URL back
         const q = (new URLSearchParams(location.search).get('p') || '').toLowerCase();
         if (q && cfg.profiles[q] && location.pathname === '/') history.replaceState(null, '', '/' + q);
     } catch (err) {
@@ -547,7 +569,6 @@ function startReveal() {
     startReveal();
 })();
 
-/* ---------- theme + modal (unchanged) ---------- */
 function toggleTheme() {
     const root = document.documentElement;
     const btn = document.querySelector('.theme-toggle');

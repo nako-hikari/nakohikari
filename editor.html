@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Config editor</title>
+<link rel="stylesheet" href="/css/nako.css">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 20px; max-width: 1100px; margin: 0 auto; padding: 16px; position: relative; z-index: 1; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.bar select { flex: 1; min-width: 130px; width: auto; }
+details { border: 1px solid var(--border-color); border-radius: 16px; padding: 12px 14px; margin-bottom: 12px; }
+summary { cursor: pointer; font-weight: 700; }
+label { display: block; margin-top: 10px; font-size: 0.85rem; }
+input, select, textarea { width: 100%; }
+.color { display: flex; gap: 8px; }
+.color input[type="color"] { flex: none; width: 48px; }
+.item.off summary { opacity: 0.5; }
+#raw { min-height: 160px; font-family: monospace; font-size: 12px; }
+.preview { position: sticky; top: 16px; height: calc(100vh - 32px); }
+.preview iframe { width: 100%; height: 100%; border: 1px solid var(--border-color); border-radius: 24px; }
+#view { display: none; }
+@media (max-width: 800px) {
+    .app { grid-template-columns: minmax(0, 1fr); padding-bottom: 80px; }
+    .preview { position: fixed; left: -200vw; top: 8px; width: calc(100% - 16px); height: calc(100dvh - 84px); }
+    .previewing .preview { left: 8px; z-index: 5; }
+    .previewing #panel { visibility: hidden; }
+    #view { display: block; position: fixed; bottom: 16px; left: 16px; right: 16px; z-index: 10; }
+}
+</style>
+</head>
+<body>
+<div class="mesh-bg"></div>
+<div class="app">
+    <main id="panel">
+        <div class="bar">
+            <button class="primary" id="copy">Copy config</button>
+            <button class="secondary" id="download">Download</button>
+            <button class="secondary" id="undo">Undo</button>
+        </div>
+        <details id="import">
+            <summary>Paste config</summary>
+            <textarea id="raw" placeholder="Paste your config.txt here" aria-label="Config text"></textarea>
+            <div class="bar">
+                <button class="primary" id="apply">Apply</button>
+                <button class="secondary" id="live">Load from site</button>
+            </div>
+        </details>
+        <div class="bar">
+            <select id="pages" aria-label="Page"></select>
+            <button class="secondary" id="newPage">New</button>
+            <button class="secondary" id="dupPage">Duplicate</button>
+            <button class="danger" id="delPage">Delete</button>
+        </div>
+        <div id="form"></div>
+        <p id="status" role="status"></p>
+    </main>
+    <aside class="preview"><iframe id="frame" src="/?preview=1" title="Preview"></iframe></aside>
+</div>
+<button class="primary" id="view">Show preview</button>
+<script src="/js/config.js"></script>
+<script>
+const { parseConfig, serializeConfig, RESERVED } = window.NakoConfig;
+const KEY = 'nako-editor-draft';
+const $ = id => document.getElementById(id);
+let cfg = parseConfig('[site]\ndefault=nako\n[nako]\ntitle=Nako Hikari');
+let slug = '';
+const history_ = [];
+
+const el = (tag, props, ...kids) => {
+    const n = Object.assign(document.createElement(tag), props);
+    n.append(...kids);
+    return n;
+};
+const say = t => { $('status').textContent = t; setTimeout(() => $('status').textContent = '', 3000); };
+const remember = () => { history_.push(serializeConfig(cfg)); if (history_.length > 50) history_.shift(); };
+
+function changed() {
+    const text = serializeConfig(cfg);
+    try { localStorage.setItem(KEY, text); } catch (e) {}
+    $('frame').contentWindow.postMessage({ config: text, slug }, location.origin);
+}
+
+function load(text) {
+    const next = parseConfig(text);
+    const names = Object.keys(next.profiles);
+    if (!names.length) { say('No page found. A page starts with a line like [name].'); return false; }
+    cfg = next;
+    if (!cfg.profiles[slug]) slug = names[0];
+    draw();
+    return true;
+}
+
+function field(obj, key, label, options) {
+    let input;
+    if (options) {
+        input = el('select', {}, ...options.map(([value, text]) => el('option', { value, textContent: text })));
+        input.value = obj[key] || options[0][0];
+    } else {
+        input = el('input', { value: obj[key] || '' });
+    }
+    input.onfocus = remember;
+    input.oninput = () => { obj[key] = input.value; changed(); };
+    return el('label', {}, label, input);
+}
+
+function color(obj, key, label) {
+    const wrap = field(obj, key, label);
+    const text = wrap.querySelector('input');
+    const first = (obj[key] || '').split(',')[0];
+    const pick = el('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(first) ? first : '#888888', ariaLabel: label + ' picker' });
+    pick.onfocus = remember;
+    pick.oninput = () => { obj[key] = text.value = pick.value; changed(); };
+    wrap.append(el('div', { className: 'color' }, pick, text));
+    return wrap;
+}
+
+function button(text, fn, cls) {
+    return el('button', { type: 'button', textContent: text, className: cls || 'secondary', onclick: fn });
+}
+const act = fn => () => { remember(); fn(); draw(); };
+
+function itemCard(list, i, open) {
+    const b = list[i];
+    const off = b.off === 'true';
+    const type = b.type || 'button';
+    const d = el('details', { className: 'item' + (off ? ' off' : ''), open: open.has(b) });
+    d.item = b;
+    d.append(el('summary', { textContent: type + ': ' + (b.title || b.btntext || b.image || 'empty') + (off ? ' (off)' : '') }));
+    const typeField = field(b, 'type', 'Type', [['button', 'Button'], ['banner', 'Banner image'], ['heading', 'Heading']]);
+    typeField.querySelector('select').onchange = () => draw();
+    d.append(typeField);
+    if (type === 'banner') d.append(field(b, 'image', 'Image path or URL'), field(b, 'link', 'Link (optional)'), field(b, 'alt', 'Image description'));
+    else if (type === 'heading') d.append(field(b, 'title', 'Text'));
+    else d.append(field(b, 'title', 'Description'), field(b, 'icon', 'Icon path or URL'), field(b, 'btntext', 'Button text'), color(b, 'btncolor', 'Button color'), field(b, 'link', 'Link'));
+    const move = n => act(() => { if (list[i + n]) [list[i], list[i + n]] = [list[i + n], list[i]]; });
+    d.append(el('div', { className: 'bar' },
+        button(off ? 'Turn on' : 'Turn off', act(() => { if (off) delete b.off; else b.off = 'true'; })),
+        button('Up', move(-1)), button('Down', move(1)),
+        button('Duplicate', act(() => list.splice(i + 1, 0, { ...b }))),
+        button('Delete', act(() => list.splice(i, 1)), 'danger')));
+    return d;
+}
+
+function group(title, list, open) {
+    const add = (text, item) => button(text, () => {
+        remember();
+        const b = { ...item };
+        list.push(b);
+        draw(b);
+    });
+    return el('section', {},
+        el('h3', { textContent: title }),
+        ...list.map((_, i) => itemCard(list, i, open)),
+        el('div', { className: 'bar' },
+            add('Add button', { type: 'button', title: 'New link', btntext: 'Open', btncolor: '#4d8be0', link: 'https://' }),
+            add('Add banner', { type: 'banner', image: '', link: '' }),
+            add('Add heading', { type: 'heading', title: 'More' })));
+}
+
+function draw(added) {
+    const open = new Set([...document.querySelectorAll('#form details[open]')].map(d => d.item || d.dataset.name));
+    if (added) open.add(added);
+    const P = cfg.profiles[slug];
+    $('pages').replaceChildren(...Object.keys(cfg.profiles).map(n => el('option', { value: n, textContent: '/' + n })));
+    $('pages').value = slug;
+
+    const section = (name, ...kids) => {
+        const d = el('details', { open: open.has(name) }, el('summary', { textContent: name }), ...kids);
+        d.dataset.name = name;
+        return d;
+    };
+    const onOff = [['false', 'Off'], ['true', 'On']];
+    $('form').replaceChildren(
+        section('Profile',
+            field(P, 'title', 'Name'), field(P, 'desc', 'Tagline'), field(P, 'foot', 'Footer text'),
+            field(P, 'pfp', 'Picture path or URL'),
+            field(P, 'pfpoff', 'Remove picture', [['false', 'No'], ['true', 'Yes']]),
+            field(P, 'pfpshape', 'Picture shape', [['circle', 'Circle'], ['square', 'Rounded square']]),
+            field(P, 'layout', 'Profile layout', [['side', 'Side by side'], ['center', 'Centered']]),
+            field(P, 'cardstyle', 'Card corners', [['soft', 'Soft'], ['pill', 'Pill'], ['square', 'Square']]),
+            field(P, 'share', 'Share button', onOff)),
+        section('Socials', ...['youtube', 'tiktok', 'instagram', 'x', 'discord', 'github'].map(k => field(P, k, k))),
+        section('Background', color(P, 'color1', 'Color 1'), color(P, 'color2', 'Color 2'), color(P, 'color3', 'Color 3'),
+            field(P, 'speed', 'Speed in seconds'), field(P, 'orb1', 'Orb 1 position'), field(P, 'orb2', 'Orb 2 position'), field(P, 'orb3', 'Orb 3 position')),
+        section('Site', field(cfg.site, 'url', 'Site URL'), field(cfg.site, 'home', 'Back button link'),
+            field(cfg.site, 'backoff', 'Hide back button', onOff), field(cfg.site, 'default', 'Default page')),
+        group('Links on /' + slug, P.buttons, open),
+        group('All pages, above', cfg.all.above, open),
+        group('All pages, below', cfg.all.below, open));
+    changed();
+}
+
+function addPage(source) {
+    const name = (prompt('Page name, like "art"') || '').trim().toLowerCase();
+    if (!name) return;
+    if (!/^[a-z0-9-]+$/.test(name) || cfg.profiles[name] || [...RESERVED, 'editor', 'css', 'js', 'ui'].includes(name)) return say('Use a new name with letters, numbers or dashes.');
+    remember();
+    cfg.profiles[name] = JSON.parse(JSON.stringify(source));
+    slug = name;
+    draw();
+}
+
+$('pages').onchange = e => { slug = e.target.value; draw(); };
+$('newPage').onclick = () => addPage(cfg.template || { title: '', buttons: [] });
+$('dupPage').onclick = () => addPage(cfg.profiles[slug]);
+$('delPage').onclick = () => {
+    if (Object.keys(cfg.profiles).length < 2) return say('Keep at least one page.');
+    if (!confirm('Delete /' + slug + '?')) return;
+    act(() => { delete cfg.profiles[slug]; slug = Object.keys(cfg.profiles)[0]; })();
+};
+$('undo').onclick = () => {
+    const now = serializeConfig(cfg);
+    let prev = history_.pop();
+    while (prev === now) prev = history_.pop();
+    if (prev) load(prev); else say('Nothing to undo.');
+};
+$('apply').onclick = () => { remember(); if (load($('raw').value)) { $('import').open = false; say('Config applied.'); } };
+
+async function fromSite() {
+    try {
+        const res = await fetch('/config.txt', { cache: 'no-cache' });
+        const text = await res.text();
+        if (!res.ok || /^\s*</.test(text)) throw new Error();
+        remember();
+        load(text);
+    } catch (e) { say("Couldn't load config.txt. Paste it instead."); draw(); }
+}
+$('live').onclick = fromSite;
+
+$('copy').onclick = async () => {
+    const text = serializeConfig(cfg);
+    try { await navigator.clipboard.writeText(text); say('Copied.'); }
+    catch (e) { $('raw').value = text; $('import').open = true; $('raw').select(); say('Select and copy the text above.'); }
+};
+$('download').onclick = () => {
+    const a = el('a', { href: URL.createObjectURL(new Blob([serializeConfig(cfg)], { type: 'text/plain' })), download: 'config.txt' });
+    a.click();
+    URL.revokeObjectURL(a.href);
+};
+$('view').onclick = () => {
+    const on = document.body.classList.toggle('previewing');
+    $('view').textContent = on ? 'Back to editing' : 'Show preview';
+};
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data === 'preview-ready') changed(); });
+
+let draft = '';
+try { draft = localStorage.getItem(KEY) || ''; } catch (e) {}
+if (!draft || !load(draft)) fromSite();
+</script>
+</body>
+</html>
