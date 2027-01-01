@@ -139,7 +139,7 @@ type=button
 title=
 btntext=Download >
 btncolor=#C77E4F
-link=https://
+link=https://drive.google.com/drive/folders/1wzmDn7zkePffOf8RSeDsMxdCvEnCQNli
 ====
 title=Be my supporters
 icon=ui/kofi.png
