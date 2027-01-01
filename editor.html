@@ -31,6 +31,7 @@ input, select, textarea { width: 100%; }
     .previewing #panel { visibility: hidden; }
     #view { display: block; position: fixed; bottom: 16px; left: 16px; right: 16px; z-index: 10; }
 }
+.mesh-bg::before, .mesh-bg::after { content: none; }
 </style>
 </head>
 <body>
@@ -186,8 +187,7 @@ function draw(added) {
             field(P, 'share', 'Share button', onOff),
             field(P, 'global', 'Links for all pages (merch)', [['on', 'Show'], ['off', 'Hide']])),
         section('Socials', ...['youtube', 'tiktok', 'instagram', 'x', 'discord', 'github'].map(k => field(P, k, k))),
-        section('Background', color(P, 'color1', 'Color 1'), color(P, 'color2', 'Color 2'), color(P, 'color3', 'Color 3'),
-            field(P, 'speed', 'Speed in seconds'), field(P, 'orb1', 'Orb 1 position'), field(P, 'orb2', 'Orb 2 position'), field(P, 'orb3', 'Orb 3 position')),
+        section('Colors', color(P, 'color1', 'Color 1'), color(P, 'color2', 'Color 2'), color(P, 'color3', 'Color 3')),
         section('Site', field(cfg.site, 'url', 'Site URL'), field(cfg.site, 'home', 'Back button link'),
             field(cfg.site, 'backoff', 'Hide back button', onOff), field(cfg.site, 'default', 'Default page')),
         group('Links on /' + slug, P.buttons, open),
