@@ -506,7 +506,8 @@ function render(cfg, forced) {
     stack.querySelectorAll(':scope > :not(#profile)').forEach(el => el.remove());
     stack.classList.remove('pill', 'square');
     if (P.cardstyle === 'pill' || P.cardstyle === 'square') stack.classList.add(P.cardstyle);
-    const list = [].concat(cfg.all.above, P.buttons, cfg.all.below).filter(visibleItem);
+    const all = /^(off|false|no|0)$/i.test(P.global || '') ? { above: [], below: [] } : cfg.all;
+    const list = [].concat(all.above, P.buttons, all.below).filter(visibleItem);
     list.forEach((b, i) => stack.appendChild(buildItem(b, i, P.color1)));
 
     const base = (cfg.site.url || location.origin).replace(/\/+$/, '');
