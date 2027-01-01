@@ -26,14 +26,9 @@
     --pg-line-hover: rgba(255, 255, 255, 0.3);
     --pg-shadow: 0 26px 60px -28px rgba(0, 0, 0, 0.65);
     --pg-gap: #150d24;
-    --pg-orb-opacity: 0.5;
         --pg-a: #f472b6;
     --pg-b: #fb7185;
     --pg-c: #c4b5fd;
-    --pg-speed: 30s;
-    --o1x: 20vw; --o1y: -24vmax;
-    --o2x: 60vw; --o2y: 50vh;
-    --o3x: -15vmax; --o3y: 45vh;
 }
 :root[data-theme="light"] {
     --pg-text: #24132f;
@@ -44,23 +39,14 @@
     --pg-line-hover: rgba(64, 26, 92, 0.34);
     --pg-shadow: 0 26px 60px -30px rgba(64, 26, 92, 0.4);
     --pg-gap: #f6f0fc;
-    --pg-orb-opacity: 0.42;
 }
 
 body { background: transparent; color: var(--pg-text); }
 .wrapper, .wrapper *, .wrapper *::before, .wrapper *::after { box-sizing: border-box; }
 
-.aurora, .wrapper { transition: opacity 0.35s ease; }
-html:not(.ready) .aurora, html:not(.ready) .wrapper { opacity: 0; }
+.wrapper { transition: opacity 0.35s ease; }
+html:not(.ready) .wrapper { opacity: 0; }
 
-.aurora { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
-.orb { position: absolute; border-radius: 50%; opacity: var(--pg-orb-opacity); will-change: transform; }
-.orb.o1 { width: 56vmax; height: 56vmax; left: var(--o1x); top: var(--o1y); background: radial-gradient(circle at 50% 50%, var(--pg-a) 0%, transparent 68%); animation: drift-a var(--pg-speed) ease-in-out infinite alternate; }
-.orb.o2 { width: 48vmax; height: 48vmax; left: var(--o2x); top: var(--o2y); background: radial-gradient(circle at 50% 50%, var(--pg-b) 0%, transparent 66%); animation: drift-b calc(var(--pg-speed) * 1.25) ease-in-out infinite alternate; }
-.orb.o3 { width: 44vmax; height: 44vmax; left: var(--o3x); top: var(--o3y); background: radial-gradient(circle at 50% 50%, var(--pg-c) 0%, transparent 66%); animation: drift-c calc(var(--pg-speed) * 1.5) ease-in-out infinite alternate; }
-@keyframes drift-a { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(9vw, 12vh, 0) scale(1.18); } }
-@keyframes drift-b { from { transform: translate3d(0, 0, 0) scale(1.1); } to { transform: translate3d(-12vw, -8vh, 0) scale(0.92); } }
-@keyframes drift-c { from { transform: translate3d(0, 0, 0) scale(0.95); } to { transform: translate3d(8vw, -14vh, 0) scale(1.15); } }
 
 .wrapper {
     position: relative;
@@ -110,16 +96,6 @@ a.back:focus-visible { outline: 2px solid var(--pg-a); outline-offset: 3px; }
     padding: 3px;
     border-radius: 50%;
     background: conic-gradient(from 200deg, var(--pg-a), var(--pg-b), var(--pg-c), var(--pg-a));
-}
-.pfp::before {
-    content: "";
-    position: absolute;
-    inset: -6px;
-    z-index: -1;
-    border-radius: 50%;
-    background: inherit;
-    filter: blur(20px);
-    opacity: 0.55;
 }
 .pfp .face {
     display: block;
@@ -192,12 +168,11 @@ a.link-card .link-card-desc { margin: 0; padding-left: 6px; font-size: 0.86rem; 
     padding: 0 20px;
     border-radius: 999px;
     background: linear-gradient(135deg, var(--btn-a, var(--pg-a)), var(--btn-b, var(--pg-b)));
-    --cta-glow: var(--btn-glow, rgba(0, 0, 0, 0.5));
     color: #fff;
     font-size: 1.02rem;
     font-weight: 700;
     letter-spacing: 0.01em;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 12px 24px -12px var(--cta-glow);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
     transition: filter 0.25s ease;
 }
 .cta::after {
@@ -226,7 +201,6 @@ a.link-card:hover .cta::after { transform: translateX(3px) rotate(45deg); }
     .cta { padding: 0 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .orb { animation: none; }
     .reveal { opacity: 1; transform: none; transition: none; }
     a.link-card, a.back { transition: none; }
 }
@@ -237,7 +211,7 @@ a.link-card:hover .cta::after { transform: translateX(3px) rotate(45deg); }
 .share { height: 42px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--pg-line); background: var(--pg-card); color: var(--pg-text); font-weight: 600; cursor: pointer; backdrop-filter: blur(16px); }
 .profile.center { flex-direction: column; text-align: center; gap: 16px; }
 .profile.center .tagline { margin-inline: auto; }
-.pfp.square, .pfp.square::before, .pfp.square .face { border-radius: 28%; }
+.pfp.square, .pfp.square .face { border-radius: 28%; }
 a.link-card { border-radius: 28px; padding: 14px; gap: 16px; }
 a.link-card .link-card-icon { width: 72px; height: 72px; border-radius: 20px; }
 a.link-card .link-card-body { gap: 10px; }
@@ -254,13 +228,13 @@ a.banner:focus-visible { outline: 2px solid var(--pg-a); outline-offset: 4px; }
 .section-title { margin: 14px 0 0; text-align: center; font-size: 1.05rem; color: var(--pg-muted); }
 .social-text { font-weight: 600; text-transform: capitalize; }
 @media (max-width: 380px) { a.link-card .link-card-icon { width: 58px; height: 58px; } }
+.mesh-bg::before, .mesh-bg::after { content: none; }
 </style>
-<noscript><style>.reveal { opacity: 1; transform: none; } html:not(.ready) .aurora, html:not(.ready) .wrapper { opacity: 1; }</style></noscript>
+<noscript><style>.reveal { opacity: 1; transform: none; } html:not(.ready) .wrapper { opacity: 1; }</style></noscript>
 </head>
 <body>
 <div class="mesh-bg"></div>
 <div class="grain-overlay"></div>
-<div class="aurora" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div>
 
 <div class="wrapper">
     <header class="topbar">
@@ -342,11 +316,7 @@ function btnColors(spec, fallbackHex) {
     let b = parseHex(parts[1]);
     if (!a) a = parseHex(fallbackHex) || [106, 92, 255];
     if (!b) { b = mix(a, [0, 0, 0], 0.22); a = mix(a, [255, 255, 255], 0.14); }
-    return { a: toHex(a), b: toHex(b), glow: 'rgba(' + b.map(Math.round).join(',') + ',0.95)' };
-}
-function xy(v) {
-    const p = (v || '').split(',').map(s => s.trim());
-    return p.length === 2 && p[0] && p[1] ? p : null;
+    return { a: toHex(a), b: toHex(b) };
 }
 
 function buildBanner(b, i) {
@@ -422,7 +392,6 @@ function buildButton(b, i, fallbackHex) {
         const col = btnColors(b.btncolor, fallbackHex);
         c.style.setProperty('--btn-a', col.a);
         c.style.setProperty('--btn-b', col.b);
-        c.style.setProperty('--btn-glow', col.glow);
         body.appendChild(c);
     }
     a.appendChild(body);
@@ -453,11 +422,6 @@ function render(cfg, forced) {
     if (P.color1) root.style.setProperty('--pg-a', P.color1);
     if (P.color2) root.style.setProperty('--pg-b', P.color2);
     if (P.color3) root.style.setProperty('--pg-c', P.color3);
-    if (P.speed) root.style.setProperty('--pg-speed', /^[\d.]+$/.test(P.speed) ? P.speed + 's' : P.speed);
-    ['orb1', 'orb2', 'orb3'].forEach((k, i) => {
-        const p = xy(P[k]);
-        if (p) { root.style.setProperty('--o' + (i + 1) + 'x', p[0]); root.style.setProperty('--o' + (i + 1) + 'y', p[1]); }
-    });
 
     const name = P.title || slug;
     $('pf-name').textContent = name;
